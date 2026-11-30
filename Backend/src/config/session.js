@@ -8,8 +8,12 @@ export const configureSession = () => {
 
   const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI;
 
+  const isProduction = process.env.NODE_ENV === "production";
+  const sameSite = process.env.COOKIE_SAME_SITE || "lax";
+
   return session({
     secret: process.env.SESSION_SECRET,
+    proxy: true,
     resave: false,
     saveUninitialized: false,
     store: MongoStore.create({
@@ -19,8 +23,8 @@ export const configureSession = () => {
     }),
     cookie: {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      secure: isProduction || sameSite === "none",
+      sameSite,
       maxAge: 30 * 60 * 1000,
     },
   });

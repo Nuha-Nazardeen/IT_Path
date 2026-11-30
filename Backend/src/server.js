@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
@@ -10,20 +13,31 @@ import fileRoutes from "./routes/fileRoutes.js";
 
 dotenv.config();
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
+app.set("trust proxy", 1);
+
+const normalizeOrigin = (url) => url.trim().replace(/\/+$/, "");
 
 app.use(
   cors({
     origin: (origin, callback) => {
+      const configuredOrigins = (process.env.CLIENT_URL || "")
+        .split(",")
+        .map(normalizeOrigin)
+        .filter(Boolean);
+
       const allowedOrigins = [
-        process.env.CLIENT_URL || "http://localhost:5173",
+        ...configuredOrigins,
         "http://localhost:5173",
         "http://localhost:5174",
         "http://127.0.0.1:5173",
         "http://127.0.0.1:5174",
-      ].filter(Boolean);
+      ];
 
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) {
         callback(null, true);
       } else {
         callback(new Error("Not allowed by CORS"));
@@ -46,6 +60,23 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/student", studentDataRoutes);
 app.use("/api/files", fileRoutes);
+
+app.use("/api", (req, res) => {
+  res.status(404).json({ message: "API route not found." });
+});
+
+// Serve built frontend when deployed as a single full-stack service
+const frontendDistDir = path.resolve(__dirname, "../../Frontend/dist");
+const frontendIndexPath = path.join(frontendDistDir, "index.html");
+if (fs.existsSync(frontendIndexPath)) {
+  app.use(express.static(frontendDistDir));
+  app.use((req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      return next();
+    }
+    return res.sendFile(frontendIndexPath);
+  });
+}
 
 app.use((req, res) => {
   res.status(404).json({ message: "API route not found." });
