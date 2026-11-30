@@ -49,12 +49,34 @@ app.use(
 app.use(express.json({ limit: "1mb" }));
 app.use(configureSession());
 
-app.get("/api/health", (req, res) => {
+app.get("/api/health", async (req, res) => {
+  try {
+    await connectDatabase();
+  } catch (error) {
+    return res.status(503).json({
+      server: "running",
+      database: "disconnected",
+      error: error.message,
+    });
+  }
+
   const databaseConnected = mongoose.connection.readyState === 1;
-  res.status(databaseConnected ? 200 : 503).json({
+  return res.status(databaseConnected ? 200 : 503).json({
     server: "running",
     database: databaseConnected ? "connected" : "disconnected",
   });
+});
+
+app.use(async (req, res, next) => {
+  if (!req.path.startsWith("/api")) {
+    return next();
+  }
+  try {
+    await connectDatabase();
+    return next();
+  } catch (error) {
+    return next(error);
+  }
 });
 
 app.use("/api/auth", authRoutes);
@@ -75,6 +97,10 @@ if (fs.existsSync(frontendIndexPath)) {
       return next();
     }
     return res.sendFile(frontendIndexPath);
+  });
+} else {
+  app.get("/", (req, res) => {
+    res.json({ status: "ok", message: "IT_Path Backend API is running." });
   });
 }
 
@@ -108,4 +134,8 @@ const startServer = async () => {
   }
 };
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;
