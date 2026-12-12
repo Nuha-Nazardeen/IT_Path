@@ -11,6 +11,9 @@ const UserSchema = new mongoose.Schema(
       lowercase: true,
     },
     password: { type: String, required: true, select: false },
+    resetPasswordOtpHash: { type: String, select: false },
+    resetPasswordOtpExpiresAt: { type: Date, select: false },
+    resetPasswordOtpAttempts: { type: Number, default: 0, select: false },
     role: {
       type: String,
       enum: ["student", "admin"],

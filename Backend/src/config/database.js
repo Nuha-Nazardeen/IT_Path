@@ -1,9 +1,18 @@
 import mongoose from "mongoose";
+import { ensureDefaultAdmin } from "./seedAdmin.js";
 
 let connectionPromise = null;
+let adminSeedPromise = null;
 
 export const connectDatabase = async () => {
   if (mongoose.connection.readyState === 1) {
+    if (!adminSeedPromise) {
+      adminSeedPromise = ensureDefaultAdmin().catch((error) => {
+        adminSeedPromise = null;
+        console.error("Default admin setup failed:", error.message);
+      });
+    }
+    await adminSeedPromise;
     return mongoose.connection;
   }
 
@@ -16,8 +25,15 @@ export const connectDatabase = async () => {
   if (!connectionPromise) {
     connectionPromise = mongoose
       .connect(mongoUri)
-      .then((conn) => {
+      .then(async (conn) => {
         console.log("MongoDB connected successfully");
+        if (!adminSeedPromise) {
+          adminSeedPromise = ensureDefaultAdmin().catch((error) => {
+            adminSeedPromise = null;
+            console.error("Default admin setup failed:", error.message);
+          });
+        }
+        await adminSeedPromise;
         return conn;
       })
       .catch((error) => {

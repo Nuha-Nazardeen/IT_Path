@@ -1,5 +1,12 @@
 import express from "express";
-import { register, login, getMe, logout } from "../controllers/authController.js";
+import {
+  register,
+  login,
+  getMe,
+  logout,
+  forgotPassword,
+  resetPassword,
+} from "../controllers/authController.js";
 
 const router = express.Router();
 
@@ -12,6 +19,16 @@ router.post("/register", register);
 // @desc    Authenticate user & start session
 // @access  Public
 router.post("/login", login);
+
+// @route   POST /api/auth/forgot-password
+// @desc    Send a 6-digit password reset OTP to the user's email
+// @access  Public
+router.post("/forgot-password", forgotPassword);
+
+// @route   POST /api/auth/reset-password
+// @desc    Verify OTP and update password
+// @access  Public
+router.post("/reset-password", resetPassword);
 
 // @route   GET /api/auth/me
 // @desc    Get session user details

@@ -1,5 +1,20 @@
+import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import User from "../models/user.js";
+import { sendPasswordResetOtpEmail } from "../services/emailService.js";
+
+const OTP_EXPIRY_MS = 10 * 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
+
+const hashOtp = (otp) => crypto.createHash("sha256").update(String(otp)).digest("hex");
+
+const isOtpMatch = (submittedOtp, storedHash) => {
+  if (!submittedOtp || !storedHash) return false;
+  const submittedBuf = Buffer.from(hashOtp(submittedOtp), "hex");
+  const storedBuf = Buffer.from(storedHash, "hex");
+  if (submittedBuf.length !== storedBuf.length) return false;
+  return crypto.timingSafeEqual(submittedBuf, storedBuf);
+};
 
 export const register = async (req, res, next) => {
   try {
@@ -109,4 +124,106 @@ export const logout = (req, res) => {
     res.clearCookie("connect.sid");
     return res.status(200).json({ message: "Logout successful" });
   });
+};
+
+export const forgotPassword = async (req, res, next) => {
+  try {
+    const email = req.body?.email?.trim().toLowerCase();
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+      return res.status(400).json({ message: "Please enter a valid university email address." });
+    }
+
+    const user = await User.findOne({ uniEmail: email });
+    if (!user) {
+      return res.status(404).json({ message: "No account found with this university email." });
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    user.resetPasswordOtpHash = hashOtp(otp);
+    user.resetPasswordOtpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+    user.resetPasswordOtpAttempts = 0;
+    await user.save();
+
+    try {
+      await sendPasswordResetOtpEmail({
+        to: user.uniEmail,
+        fullName: user.fullName,
+        otp,
+      });
+    } catch (emailError) {
+      user.resetPasswordOtpHash = undefined;
+      user.resetPasswordOtpExpiresAt = undefined;
+      user.resetPasswordOtpAttempts = 0;
+      await user.save();
+      throw emailError;
+    }
+
+    return res.status(200).json({
+      message: "A 6-digit OTP has been sent to your email.",
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const resetPassword = async (req, res, next) => {
+  try {
+    const email = req.body?.email?.trim().toLowerCase();
+    const otp = String(req.body?.otp || "").trim();
+    const newPassword = String(req.body?.newPassword || "");
+
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+      return res.status(400).json({ message: "Please enter a valid university email address." });
+    }
+
+    if (!/^\d{6}$/.test(otp)) {
+      return res.status(400).json({ message: "Please enter the 6-digit OTP sent to your email." });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({ message: "New password must be at least 8 characters." });
+    }
+
+    const user = await User.findOne({ uniEmail: email }).select(
+      "+password +resetPasswordOtpHash +resetPasswordOtpExpiresAt +resetPasswordOtpAttempts"
+    );
+
+    if (!user || !user.resetPasswordOtpHash || !user.resetPasswordOtpExpiresAt) {
+      return res.status(400).json({ message: "No active OTP request found. Please request a new OTP." });
+    }
+
+    if (user.resetPasswordOtpExpiresAt <= new Date()) {
+      user.resetPasswordOtpHash = undefined;
+      user.resetPasswordOtpExpiresAt = undefined;
+      user.resetPasswordOtpAttempts = 0;
+      await user.save();
+      return res.status(400).json({ message: "OTP has expired. Please request a new OTP." });
+    }
+
+    if ((user.resetPasswordOtpAttempts || 0) >= MAX_OTP_ATTEMPTS) {
+      user.resetPasswordOtpHash = undefined;
+      user.resetPasswordOtpExpiresAt = undefined;
+      user.resetPasswordOtpAttempts = 0;
+      await user.save();
+      return res.status(429).json({ message: "Too many incorrect OTP attempts. Please request a new OTP." });
+    }
+
+    if (!isOtpMatch(otp, user.resetPasswordOtpHash)) {
+      user.resetPasswordOtpAttempts = (user.resetPasswordOtpAttempts || 0) + 1;
+      await user.save();
+      return res.status(400).json({ message: "Invalid OTP. Please check your email and try again." });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.resetPasswordOtpHash = undefined;
+    user.resetPasswordOtpExpiresAt = undefined;
+    user.resetPasswordOtpAttempts = 0;
+    await user.save();
+
+    return res.status(200).json({
+      message: "Password updated successfully. You can now log in.",
+    });
+  } catch (error) {
+    return next(error);
+  }
 };
