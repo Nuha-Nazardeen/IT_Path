@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 import { studentApi, getErrorMessage } from '../services/studentApi';
 import { Logo } from '../components/common/Logo';
 import { useAuth } from '../hooks/useAuth';
+import agriGrowthRateImg from '../assets/images/agrigrowthrate-preview.png';
+import softwareEngineerImg from '../assets/images/Software Engineer.jpg';
+import backendDevImg from '../assets/images/Backend Devolper.jpg';
+import devopsImg from '../assets/images/DevOps.jpg';
+import qaTesterImg from '../assets/images/QA_Software Tester.jpg';
+import dashboardPreviewImg from '../assets/images/hero-dashboard-preview.png';
 
 interface DashboardPageProps {
   onNavigate: (path: string) => void;
@@ -13,6 +19,11 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   const [activeTab, setActiveTab] = useState<DashboardTab>('dashboard');
   const [searchTerm, setSearchTerm] = useState('');
   const [showAccountMenu, setShowAccountMenu] = useState(false);
+  const [previewResourceImage, setPreviewResourceImage] = useState<{
+    title: string;
+    src: string;
+    description: string;
+  } | null>(null);
   const { user: authUser, logout } = useAuth();
   interface DashboardResponse {
     user?: { fullName?: string; academic?: { degree?: string; academicYear?: string; university?: string }; career?: string };
@@ -430,25 +441,31 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           padding: '24px',
           minHeight: '220px'
         }}>
-          {/* Custom Stylized Laptop SVG */}
-          <div style={{ width: '100%', maxWidth: '280px', position: 'relative' }}>
-            <svg viewBox="0 0 300 180" width="100%" height="auto" style={{ filter: 'drop-shadow(0px 8px 16px rgba(0,0,0,0.06))' }}>
+          {/* Custom Stylized Laptop Mockup with AgriGrowthRate Project Preview */}
+          <div style={{ width: '100%', maxWidth: '320px', position: 'relative' }}>
+            <svg viewBox="0 0 300 180" width="100%" height="auto" style={{ filter: 'drop-shadow(0px 8px 16px rgba(0,0,0,0.08))' }}>
+              <defs>
+                <clipPath id="laptop-screen-clip">
+                  <rect x="36" y="16" width="228" height="120" rx="4" />
+                </clipPath>
+              </defs>
               {/* Laptop Screen */}
               <rect x="30" y="10" width="240" height="145" rx="8" fill="#2d3748" stroke="#cbd5e0" strokeWidth="3" />
               {/* Screen Inner */}
               <rect x="36" y="16" width="228" height="120" rx="4" fill="#1a202c" />
+              {/* AgriGrowthRate Preview Inside Laptop */}
+              <image
+                href={agriGrowthRateImg}
+                x="36"
+                y="16"
+                width="228"
+                height="120"
+                preserveAspectRatio="xMidYMid slice"
+                clipPath="url(#laptop-screen-clip)"
+              />
               {/* Laptop Keyboard Base */}
               <path d="M10,155 L290,155 L280,168 L20,168 Z" fill="#cbd5e0" />
               <rect x="120" y="157" width="60" height="8" rx="2" fill="#718096" />
-              {/* Dynamic UI Graph Inside Laptop */}
-              <rect x="46" y="26" width="60" height="40" rx="3" fill="#FAF6F0" opacity="0.15" />
-              <rect x="114" y="26" width="138" height="40" rx="3" fill="#FAF6F0" opacity="0.15" />
-              <line x1="56" y1="84" x2="244" y2="84" stroke="var(--accent-cream)" strokeWidth="4" strokeLinecap="round" opacity="0.6" />
-              <line x1="56" y1="96" x2="190" y2="96" stroke="var(--accent-pink)" strokeWidth="4" strokeLinecap="round" opacity="0.6" />
-              <line x1="56" y1="108" x2="140" y2="108" stroke="var(--accent-beige)" strokeWidth="4" strokeLinecap="round" opacity="0.6" />
-              {/* Circle Graph */}
-              <circle cx="218" cy="102" r="14" stroke="#4a5568" strokeWidth="4" fill="none" />
-              <circle cx="218" cy="102" r="14" stroke="var(--accent-cream)" strokeWidth="4" strokeDasharray="60 100" fill="none" />
             </svg>
           </div>
         </div>
@@ -1268,6 +1285,428 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     </div>
   );
 
+  const renderResourcesView = () => {
+    const query = searchTerm.trim().toLowerCase();
+    const matchesSearch = (title: string, description: string, tag: string) =>
+      !query ||
+      title.toLowerCase().includes(query) ||
+      description.toLowerCase().includes(query) ||
+      tag.toLowerCase().includes(query);
+
+    const documentResources = [
+      {
+        title: 'Full-Stack Software Engineer Roadmap',
+        tag: 'PDF · Roadmap',
+        description: 'Step-by-step path covering HTML/CSS, TypeScript, React, APIs, databases, and deployment.',
+        href: '/roadmap/full-stack.pdf',
+        actionLabel: 'Open PDF',
+      },
+      {
+        title: 'Backend Engineering Guide',
+        tag: 'PDF · Architecture',
+        description: 'Server-side architecture, REST APIs, authentication, caching, and SQL/NoSQL storage.',
+        href: '/roadmap/backend.pdf',
+        actionLabel: 'Open PDF',
+      },
+      {
+        title: 'DevOps & CI/CD Pipeline Handbook',
+        tag: 'PDF · DevOps',
+        description: 'Containers, automated testing pipelines, cloud hosting, monitoring, and release workflows.',
+        href: '/roadmap/devops.pdf',
+        actionLabel: 'Open PDF',
+      },
+      {
+        title: 'QA & Software Testing Checklist',
+        tag: 'PDF · Quality',
+        description: 'Unit, integration, E2E testing practices, bug reporting, and regression strategies.',
+        href: '/roadmap/qa%20(1).pdf',
+        actionLabel: 'Open PDF',
+      },
+      {
+        title: 'TypeScript Official Handbook',
+        tag: 'Docs · TypeScript',
+        description: 'Type narrowing, generics, interfaces, and strict compiler patterns for production React apps.',
+        href: 'https://www.typescriptlang.org/docs/handbook/intro.html',
+        actionLabel: 'Read Docs',
+      },
+      {
+        title: 'MDN HTTP & REST API Reference',
+        tag: 'Docs · Web APIs',
+        description: 'HTTP methods, status codes, CORS headers, cookies, and authentication best practices.',
+        href: 'https://developer.mozilla.org/en-US/docs/Web/HTTP',
+        actionLabel: 'Read Docs',
+      },
+    ].filter((item) => matchesSearch(item.title, item.description, item.tag));
+
+    const videoResources = [
+      {
+        title: 'React + TypeScript Production Patterns',
+        tag: 'Video · 55 min',
+        description: 'Component architecture, custom hooks, state management, and type-safe API clients.',
+        href: 'https://www.youtube.com/results?search_query=react+typescript+full+stack+architecture',
+      },
+      {
+        title: 'Node.js, Express & REST API Security',
+        tag: 'Video · 1h 10m',
+        description: 'Routing, middleware design, session cookies, JWTs, validation, and error handling.',
+        href: 'https://www.youtube.com/results?search_query=nodejs+express+rest+api+authentication',
+      },
+      {
+        title: 'MongoDB Schema Modeling & Indexing',
+        tag: 'Video · 45 min',
+        description: 'Designing scalable Mongoose schemas, indexing queries, and GridFS file storage.',
+        href: 'https://www.youtube.com/results?search_query=mongodb+schema+design+mongoose+tutorial',
+      },
+      {
+        title: 'System Design Fundamentals for Engineers',
+        tag: 'Video · 40 min',
+        description: 'Load balancing, caching layers, horizontal scaling, and database replication explained.',
+        href: 'https://www.youtube.com/results?search_query=system+design+for+beginners+software+engineering',
+      },
+      {
+        title: 'Git Workflows & GitHub Actions CI/CD',
+        tag: 'Video · 35 min',
+        description: 'Feature branching, pull request reviews, automated lint/build checks, and deployments.',
+        href: 'https://www.youtube.com/results?search_query=git+github+ci+cd+github+actions+tutorial',
+      },
+      {
+        title: 'Data Structures & Coding Interview Patterns',
+        tag: 'Video · 1h 20m',
+        description: 'Sliding window, two pointers, trees, graphs, and dynamic programming walkthroughs.',
+        href: 'https://www.youtube.com/results?search_query=software+engineer+dsa+coding+interview+patterns',
+      },
+    ].filter((item) => matchesSearch(item.title, item.description, item.tag));
+
+    const imageResources = [
+      {
+        title: 'Software Engineering Career Track',
+        tag: 'Visual · Track',
+        description: 'Core engineering lifecycle from system design and coding to production release.',
+        src: softwareEngineerImg,
+      },
+      {
+        title: 'Backend Developer System Flow',
+        tag: 'Visual · Backend',
+        description: 'Server APIs, database persistence, and authentication service architecture.',
+        src: backendDevImg,
+      },
+      {
+        title: 'DevOps & Cloud Deployment',
+        tag: 'Visual · DevOps',
+        description: 'Build automation, containerization, and continuous delivery workflows.',
+        src: devopsImg,
+      },
+      {
+        title: 'QA & Automated Testing',
+        tag: 'Visual · Testing',
+        description: 'Verification stages across unit tests, integration checks, and UI validation.',
+        src: qaTesterImg,
+      },
+      {
+        title: 'Full-Stack Dashboard UI Blueprint',
+        tag: 'UI Reference · React',
+        description: 'Clean workspace layout balancing academic deliverables and career milestones.',
+        src: dashboardPreviewImg,
+      },
+      {
+        title: 'AgriGrowthRate Web App Showcase',
+        tag: 'UI Reference · Full Stack',
+        description: 'Production landing page and marketplace interface example for project portfolios.',
+        src: agriGrowthRateImg,
+      },
+    ].filter((item) => matchesSearch(item.title, item.description, item.tag));
+
+    const columnCardStyle: React.CSSProperties = {
+      backgroundColor: '#FFFFFF',
+      border: '1px solid var(--border-cream)',
+      borderRadius: '16px',
+      padding: '22px',
+      boxShadow: 'var(--shadow-sm)',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '14px',
+      minWidth: 0,
+    };
+
+    const itemCardStyle: React.CSSProperties = {
+      backgroundColor: '#FCFAF7',
+      border: '1px solid var(--border-cream)',
+      borderRadius: '12px',
+      padding: '14px',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '8px',
+    };
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px' }}>
+          <div>
+            <h1 style={{ fontSize: '28px', fontWeight: 800, color: 'var(--brand-primary)', marginBottom: '6px' }}>
+              Software Engineering Resources
+            </h1>
+            <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
+              Curated documents, video tutorials, and visual references organized in three columns.
+            </p>
+          </div>
+          {searchTerm.trim() && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              style={{
+                backgroundColor: '#FFFFFF',
+                border: '1px solid var(--border-cream)',
+                color: 'var(--brand-primary)',
+                padding: '8px 14px',
+                borderRadius: '10px',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Clear filter: “{searchTerm}”
+            </button>
+          )}
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gap: '24px',
+            alignItems: 'start',
+          }}
+        >
+          {/* Column 1: Documents */}
+          <div style={columnCardStyle}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-cream)', paddingBottom: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '18px' }}>📄</span>
+                <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--brand-primary)', margin: 0 }}>Documents</h2>
+              </div>
+              <span style={{ fontSize: '11px', fontWeight: 700, backgroundColor: 'var(--bg-secondary)', color: 'var(--brand-primary)', padding: '4px 10px', borderRadius: '12px' }}>
+                {documentResources.length}
+              </span>
+            </div>
+
+            {documentResources.length === 0 ? (
+              <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>No matching documents.</p>
+            ) : (
+              documentResources.map((doc) => (
+                <div key={doc.title} style={itemCardStyle}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '10px', fontWeight: 700, backgroundColor: '#E2ECE9', color: '#2E6F5E', padding: '3px 8px', borderRadius: '8px' }}>
+                      {doc.tag}
+                    </span>
+                  </div>
+                  <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--brand-primary)', margin: 0 }}>
+                    {doc.title}
+                  </h3>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+                    {doc.description}
+                  </p>
+                  <a
+                    href={doc.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      marginTop: '4px',
+                      alignSelf: 'flex-start',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      color: 'var(--brand-primary)',
+                      textDecoration: 'none',
+                    }}
+                  >
+                    {doc.actionLabel} →
+                  </a>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Column 2: Videos */}
+          <div style={columnCardStyle}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-cream)', paddingBottom: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '18px' }}>🎬</span>
+                <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--brand-primary)', margin: 0 }}>Videos</h2>
+              </div>
+              <span style={{ fontSize: '11px', fontWeight: 700, backgroundColor: 'var(--bg-secondary)', color: 'var(--brand-primary)', padding: '4px 10px', borderRadius: '12px' }}>
+                {videoResources.length}
+              </span>
+            </div>
+
+            {videoResources.length === 0 ? (
+              <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>No matching videos.</p>
+            ) : (
+              videoResources.map((video) => (
+                <div key={video.title} style={itemCardStyle}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '10px', fontWeight: 700, backgroundColor: 'rgba(179, 141, 151, 0.16)', color: 'var(--accent-pink)', padding: '3px 8px', borderRadius: '8px' }}>
+                      {video.tag}
+                    </span>
+                  </div>
+                  <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--brand-primary)', margin: 0 }}>
+                    {video.title}
+                  </h3>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+                    {video.description}
+                  </p>
+                  <a
+                    href={video.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      marginTop: '4px',
+                      alignSelf: 'flex-start',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      color: 'var(--brand-primary)',
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Watch Video →
+                  </a>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Column 3: Images */}
+          <div style={columnCardStyle}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-cream)', paddingBottom: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '18px' }}>🖼️</span>
+                <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--brand-primary)', margin: 0 }}>Images</h2>
+              </div>
+              <span style={{ fontSize: '11px', fontWeight: 700, backgroundColor: 'var(--bg-secondary)', color: 'var(--brand-primary)', padding: '4px 10px', borderRadius: '12px' }}>
+                {imageResources.length}
+              </span>
+            </div>
+
+            {imageResources.length === 0 ? (
+              <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>No matching images.</p>
+            ) : (
+              imageResources.map((imgItem) => (
+                <div key={imgItem.title} style={itemCardStyle}>
+                  <img
+                    src={imgItem.src}
+                    alt={imgItem.title}
+                    onClick={() =>
+                      setPreviewResourceImage({
+                        title: imgItem.title,
+                        src: imgItem.src,
+                        description: imgItem.description,
+                      })
+                    }
+                    style={{
+                      width: '100%',
+                      height: '115px',
+                      objectFit: 'cover',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-cream)',
+                      cursor: 'pointer',
+                    }}
+                  />
+                  <span style={{ fontSize: '10px', fontWeight: 700, backgroundColor: 'var(--bg-secondary)', color: 'var(--brand-primary)', padding: '3px 8px', borderRadius: '8px', alignSelf: 'flex-start' }}>
+                    {imgItem.tag}
+                  </span>
+                  <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--brand-primary)', margin: 0 }}>
+                    {imgItem.title}
+                  </h3>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+                    {imgItem.description}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreviewResourceImage({
+                        title: imgItem.title,
+                        src: imgItem.src,
+                        description: imgItem.description,
+                      })
+                    }
+                    style={{
+                      marginTop: '4px',
+                      alignSelf: 'flex-start',
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      color: 'var(--brand-primary)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    View Image →
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {previewResourceImage && (
+          <div
+            onClick={() => setPreviewResourceImage(null)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(26, 32, 44, 0.72)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '24px',
+              zIndex: 1000,
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderRadius: '16px',
+                maxWidth: '760px',
+                width: '100%',
+                padding: '20px',
+                boxShadow: 'var(--shadow-lg)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--brand-primary)', margin: 0 }}>
+                  {previewResourceImage.title}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setPreviewResourceImage(null)}
+                  style={{
+                    background: 'var(--bg-secondary)',
+                    border: '1px solid var(--border-cream)',
+                    borderRadius: '8px',
+                    padding: '6px 12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    color: 'var(--brand-primary)',
+                  }}
+                >
+                  Close
+                </button>
+              </div>
+              <img
+                src={previewResourceImage.src}
+                alt={previewResourceImage.title}
+                style={{ width: '100%', maxHeight: '70vh', objectFit: 'contain', borderRadius: '10px', backgroundColor: '#FAF6F0' }}
+              />
+              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '12px', marginBottom: 0 }}>
+                {previewResourceImage.description}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#FAF6F0' }}>
 
@@ -1638,12 +2077,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           {activeTab === 'roadmap' && renderRoadmapView()}
           {activeTab === 'balance' && renderBalanceView()}
           {activeTab === 'portfolio' && renderPortfolioView()}
-          {activeTab === 'resources' && (
-            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              <h3>Resources Section</h3>
-              <p>Under Development</p>
-            </div>
-          )}
+          {activeTab === 'resources' && renderResourcesView()}
         </section>
 
       </main>

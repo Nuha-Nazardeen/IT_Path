@@ -81,4 +81,26 @@ export const authService = {
       throw new Error(getErrorMessage(error, "Logout failed"), { cause: error });
     }
   },
+
+  async forgotPassword(email: string): Promise<{ message: string }> {
+    try {
+      const response = await api.post("/auth/forgot-password", { email });
+      return response.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error, "Failed to send OTP"), { cause: error });
+    }
+  },
+
+  async resetPassword(payload: {
+    email: string;
+    otp: string;
+    newPassword: string;
+  }): Promise<{ message: string }> {
+    try {
+      const response = await api.post("/auth/reset-password", payload);
+      return response.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error, "Failed to reset password"), { cause: error });
+    }
+  },
 };
